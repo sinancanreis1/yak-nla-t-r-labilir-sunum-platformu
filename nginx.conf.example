@@ -1,0 +1,40 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name example.com;
+    root /var/www/sunum;
+    index index.html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "geolocation=(),microphone=(),camera=(),payment=(),usb=(),interest-cohort=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    add_header Cache-Control "no-store, no-cache, must-revalidate, private" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location ^~ /storage/ { deny all; }
+    location ^~ /api/_ { deny all; }
+
+    location ~* (^|/)\. { deny all; }
+    location ~* \.(yedek\.html|bak|orig_bak|bak_scope|zip|lock|log|sql|env|ini|tmp|json|js\.map)$ { deny all; }
+    location ~* ^/(dom_dump\.html|cropped_center\.png)$ { deny all; }
+
+    location /api/ {
+        try_files $uri =404;
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root$uri;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

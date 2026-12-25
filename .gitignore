@@ -1,0 +1,25 @@
+# Runtime and sensitive application data
+storage/backups/
+storage/sessions/
+storage/offline_backup.html
+storage/db/secret.key.php
+storage/db/secret.key.php.lock
+storage/db/audit.log.php
+storage/db/audit.log.php.lock
+storage/db/ratelimit.json.php
+storage/db/ratelimit.json.php.lock
+storage/db/error.log.php
+storage/db/users.json.php
+storage/db/users.json.php.lock
+storage/db/edits/
+storage/db/decks/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# PHP and logs
+*.log
+*.tmp

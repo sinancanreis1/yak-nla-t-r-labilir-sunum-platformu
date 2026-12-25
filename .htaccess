@@ -1,0 +1,88 @@
+# Genel Sunum Platformu — Güçlendirilmiş Apache Güvenlik Yapılandırması
+
+# 1. Arama motoru indekslemesini ve güvenlik başlıklarını HTTP düzeyinde zorla
+# Proxy HTTPS başlığı yalnızca yerel / özel ağ ters vekillerinden (cPanel proxy) geliyorsa kabul edilir
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REMOTE_ADDR} ^(127\.|::1|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)
+  RewriteCond %{HTTP:X-Forwarded-Proto} ^https$ [NC]
+  RewriteRule ^ - [E=HTTPS:on]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+# Yalnızca gerekli HTTP metodlarına izin ver (PUT, DELETE, TRACE, TRACK, PATCH engelli)
+<LimitExcept GET POST HEAD OPTIONS>
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</LimitExcept>
+
+# HTML sayfaları için HTTP düzeyinde Content-Security-Policy (frame-ancestors yalnızca HTTP başlığında geçerlidir; script-src 'self' ile inline betik kapalı)
+<FilesMatch "(?i)\.html?$">
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+  </IfModule>
+</FilesMatch>
+
+# 2. Gzip Sıkıştırma (HTML + JSON API akışını hızlandırır)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json
+</IfModule>
+
+# 3. HTTPS Zorlaması, Korumalı Dizin/Dosya Engelleri + Çoklu Dil Yönlendirmesi
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Canlı sunucuda HTTP trafiğini otomatik HTTPS'e yönlendir (localhost/127.0.0.1 yerel testini bozmaz)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # storage/ klasörüne, api/_* dahili dosyalarına ve gizli (.git, .env, .htaccess vb.) dosyalara doğrudan erişimi yasakla (403)
+  RewriteRule ^storage(/|$) - [F,L,NC]
+  RewriteRule ^api/_ - [F,L,NC]
+  RewriteRule (^|/)\. - [F,L]
+
+  # Çoklu Dil Yönlendirmeleri (/en ve /tr)
+  RewriteRule ^en/?$ index.html?lang=en [QSA,L]
+  RewriteRule ^tr/?$ index.html?lang=tr [QSA,L]
+</IfModule>
+
+# 4. Dizin listelemeyi kapat ve gizli / yedek / geçici / veri / arşiv dosyalarına erişimi engelle
+Options -Indexes
+
+<FilesMatch "(?i)(^\.|\.tmp\.|\.(yedek\.html|json|md|bak|orig_bak|bak_scope|zip|lock|log|sql|env|ini|sh|py|js\.map)$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "^(dom_dump\.html|cropped_center\.png)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
