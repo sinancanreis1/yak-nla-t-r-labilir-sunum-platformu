@@ -1,2 +1,2 @@
 <?php http_response_code(403); header("Content-Type: text/plain; charset=utf-8"); exit("403 Forbidden"); ?>
-{"tr":[],"en":[]}
+{"tr":[{"t":"Giriş","s":"Tanıtım","c":0,"fs":1,"a":1,"b":1,"ids":[1]},{"t":"Özellikler","s":"Platform","c":0,"fs":1,"a":2,"b":4,"ids":[2,3,4]},{"t":"Kapanış","s":"Son","c":0,"fs":1,"a":5,"b":5,"ids":[5]}],"en":[{"t":"Intro","s":"Overview","c":0,"fs":1,"a":1,"b":1,"ids":[1]},{"t":"Features","s":"Platform","c":0,"fs":1,"a":2,"b":4,"ids":[2,3,4]},{"t":"Closing","s":"End","c":0,"fs":1,"a":5,"b":5,"ids":[5]}]}
